@@ -1,27 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useOutletContext } from "react-router";
+import useGetData from "../hooks/useGetData";
 
 export default function MyFlashcards() {
   const [collections, setCollections] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const { userId } = useOutletContext();
 
+  const [coll, loading, error] = useGetData(
+    "http://localhost:8080/collections/",
+    userId
+  );
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      const res = await fetch("http://localhost:8080/collections/" + userId);
-      const json = await res.json();
-      if (res.ok) {
-        setCollections(json.data);
-      } else {
-        setError(json.message);
-      }
-      setLoading(false);
-    };
-    fetchData();
-  }, []);
-
+    if (coll) setCollections(coll.data);
+  }, [coll, setCollections]);
   if (!collections) return null;
   if (collections.length === 0)
     return (

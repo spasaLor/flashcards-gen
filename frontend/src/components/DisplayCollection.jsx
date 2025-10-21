@@ -2,29 +2,24 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import CardsList from "./CardsList";
 import { FaArrowLeft } from "react-icons/fa";
+import useGetData from "../hooks/useGetData";
 
 export default function DisplayCollection() {
   const { collectionId } = useParams();
   const [cards, setCards] = useState(null);
   const [name, setName] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
+  const [data, loading, error] = useGetData(
+    "http://localhost:8080/cards/",
+    collectionId
+  );
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      const res = await fetch("http://localhost:8080/cards/" + collectionId);
-      const json = await res.json();
-      if (res.ok) {
-        setCards(json.cards);
-        setName(json.groupName);
-      } else {
-        setError(json.message);
-      }
-      setLoading(false);
-    };
-    fetchData();
-  }, []);
+    if (data) {
+      setCards(data.cards);
+      setName(data.groupName);
+    }
+  }, [data]);
+
   if (!cards) return null;
   return (
     <>
@@ -37,6 +32,8 @@ export default function DisplayCollection() {
         <h2>{name} Flashcards</h2>
       </div>
       <div className="content">
+        {loading && <span>Loading cards...</span>}
+        {error && <span>Error: {error}</span>}
         <CardsList cards={cards} />
       </div>
     </>

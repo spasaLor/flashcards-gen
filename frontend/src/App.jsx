@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation } from "react-router";
 import "./App.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 function App() {
   const [userId, setUserId] = useState("");
@@ -17,6 +17,7 @@ function App() {
     }
     setUserId(user);
   }, []);
+  const contextValue = useMemo(() => ({ userId }), [userId]);
 
   if (!userId) return null;
 
@@ -34,7 +35,7 @@ function App() {
         </Link>
       </div>
       <main>
-        <Outlet context={{ userId }} />
+        <Outlet context={contextValue} />
       </main>
     </div>
   );
