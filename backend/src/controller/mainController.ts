@@ -1,11 +1,17 @@
 import { Request, Response } from "express";
 import { client } from "../config/mistral";
 import { PrismaClient } from "../generated/prisma";
+import { card_groups } from "../generated/prisma";
+import { cards } from "../generated/prisma";
 
 interface responseType {
   question: string;
   answer: string;
 }
+
+type collectionResponse = { data: card_groups[] } | { message: string };
+type cardResponse = { groupName: string; cards: cards[] } | { message: string };
+
 const prisma = new PrismaClient();
 
 const generateFlashcards = async (
@@ -36,10 +42,19 @@ const saveCards = async (
     unknown,
     { groupName: string; userId: string; cards: responseType[] }
   >,
-  res: Response
+  res: Response<{ message: string }>
 ) => {
   const { groupName, userId, cards } = req.body;
   try {
+    const user = await prisma.users.findFirst({
+      where: { code: userId },
+    });
+    if (!user)
+      await prisma.users.create({
+        data: {
+          code: userId,
+        },
+      });
     const group = await prisma.card_groups.create({
       data: {
         name: groupName,
@@ -66,7 +81,7 @@ const saveCards = async (
 
 const getCollections = async (
   req: Request<{ userId: string }, unknown, unknown>,
-  res: Response
+  res: Response<collectionResponse>
 ) => {
   const { userId } = req.params;
 
@@ -74,7 +89,7 @@ const getCollections = async (
     const collections = await prisma.card_groups.findMany({
       where: { users: { code: userId } },
     });
-    return res.status(200).json({ collections });
+    return res.status(200).json({ data: collections });
   } catch (error) {
     if (error instanceof Error)
       return res.status(500).json({ message: error.message });
@@ -83,7 +98,7 @@ const getCollections = async (
 
 const getCardsFromCollection = async (
   req: Request<{ groupId: number }, unknown, unknown>,
-  res: Response
+  res: Response<cardResponse>
 ) => {
   const { groupId } = req.params;
   try {
@@ -94,7 +109,8 @@ const getCardsFromCollection = async (
       where: { id: Number(groupId) },
       select: { name: true },
     });
-    return res.status(200).json({ groupName: groupName?.name, cards });
+    if (groupName)
+      return res.status(200).json({ groupName: groupName.name, cards });
   } catch (error) {
     if (error instanceof Error)
       return res.status(500).json({ message: error.message });

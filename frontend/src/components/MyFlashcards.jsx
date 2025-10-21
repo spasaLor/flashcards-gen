@@ -13,7 +13,7 @@ export default function MyFlashcards() {
       const res = await fetch("http://localhost:8080/collections/" + userId);
       const json = await res.json();
       if (res.ok) {
-        setCollections(json.collections);
+        setCollections(json.data);
       } else {
         setError(json.message);
       }
